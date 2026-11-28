@@ -1,159 +1,56 @@
-# Turborepo starter
+# Decision Studio
 
-This Turborepo starter is maintained by the Turborepo core team.
+Decision Studio is a web and mobile app for recording decisions, comparing options against priorities, capturing research, and reviewing outcomes.
 
-## Using this example
+## Local development on Windows
 
-Run the following command:
-
-```sh
-npx create-turbo@latest
+```powershell
+npm install
+Copy-Item apps\api\.env.example apps\api\.env
+Copy-Item apps\web\.env.example apps\web\.env.local
+npm run db:generate --workspace=@repo/database
+docker compose up -d postgres
+npm run db:push --workspace=@repo/database
+npm run dev
 ```
 
-## What's inside?
+The web app is at http://localhost:3000. The API health check is at http://localhost:4000/api/health and Swagger is at http://localhost:4000/docs. The local API env file contains a development-only JWT secret; do not use it in production.
 
-This Turborepo includes the following packages/apps:
+To run the mobile app in another terminal:
 
-### Apps and Packages
-
-- `docs`: a [Next.js](https://nextjs.org/) app
-- `web`: another [Next.js](https://nextjs.org/) app
-- `@repo/ui`: a stub React component library shared by both `web` and `docs` applications
-- `@repo/eslint-config`: `eslint` configurations (includes `@next/eslint-plugin-next` and `eslint-config-prettier`)
-- `@repo/typescript-config`: `tsconfig.json`s used throughout the monorepo
-
-Each package/app is 100% [TypeScript](https://www.typescriptlang.org/).
-
-### Utilities
-
-This Turborepo has some additional tools already setup for you:
-
-- [TypeScript](https://www.typescriptlang.org/) for static type checking
-- [ESLint](https://eslint.org/) for code linting
-- [Prettier](https://prettier.io) for code formatting
-
-### Build
-
-To build all apps and packages, run the following command:
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended):
-
-```sh
-cd my-turborepo
-turbo build
+```powershell
+npm run start --workspace=mobile
 ```
 
-Without global `turbo`, use your package manager:
+For a physical phone, update `apiUrl` in `apps/mobile/app.json` to your computer's LAN IP instead of `localhost`.
 
-```sh
-cd my-turborepo
-npx turbo build
-npm exec turbo build
-npm exec turbo build
+## Deploy web to Vercel and API to Render
+
+The Next.js web app is deployed separately from the NestJS API. The API uses PostgreSQL; do not use the local SQLite file for production.
+
+1. Create a Render PostgreSQL database and a Render **Web Service** from this repository. Use the repository root as the service root.
+2. Set the Render build command:
+
+   ```sh
+   npm ci && npm run build --workspace=@repo/database && npm run build --workspace=api
+   ```
+
+3. Configure Render environment variables:
+   - `NODE_ENV=production`
+   - `DATABASE_URL`: the Render database's **internal** connection string, including `schema=public` in its query parameters
+   - `JWT_SECRET`: a newly generated, long random secret
+   - `WEB_URL`: your exact Vercel production origin, for example `https://your-project.vercel.app` (no trailing slash). Add trusted preview origins separated by commas if needed.
+4. Set the Render start command to `npm run db:deploy --workspace=@repo/database && npm run start:prod --workspace=api`; this applies database migrations before the API starts. Set the health-check path to `/api/health`.
+5. In Vercel, import the repository and set the project root directory to `apps/web`. Enable inclusion of files outside that directory for the monorepo workspace package. Use the Next.js framework preset and default `npm run build` command.
+6. Add the Vercel production environment variable `NEXT_PUBLIC_API_URL=https://YOUR-RENDER-SERVICE.onrender.com/api`, then deploy. Set it for Preview deployments too if previews should use the API, and include those preview origins in Render's comma-separated `WEB_URL`.
+7. Verify `https://YOUR-RENDER-SERVICE.onrender.com/api/health`, then try registering on the Vercel site.
+
+The production web build intentionally fails if `NEXT_PUBLIC_API_URL` is missing, rather than silently sending browser requests to localhost. Do not use the development JWT secret from `apps/api/.env.example` in production.
+
+## Checks
+
+```powershell
+npm run check-types
+npm run build
+npm run test --workspace=api
 ```
-
-You can build a specific package by using a [filter](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters):
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed:
-
-```sh
-turbo build --filter=docs
-```
-
-Without global `turbo`:
-
-```sh
-npx turbo build --filter=docs
-npm exec turbo build --filter=docs
-npm exec turbo build --filter=docs
-```
-
-### Develop
-
-To develop all apps and packages, run the following command:
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended):
-
-```sh
-cd my-turborepo
-turbo dev
-```
-
-Without global `turbo`, use your package manager:
-
-```sh
-cd my-turborepo
-npx turbo dev
-npm exec turbo dev
-npm exec turbo dev
-```
-
-You can develop a specific package by using a [filter](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters):
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed:
-
-```sh
-turbo dev --filter=web
-```
-
-Without global `turbo`:
-
-```sh
-npx turbo dev --filter=web
-npm exec turbo dev --filter=web
-npm exec turbo dev --filter=web
-```
-
-### Remote Caching
-
-> [!TIP]
-> Vercel Remote Cache is free for all plans. Get started today at [vercel.com](https://vercel.com/signup?utm_source=remote-cache-sdk&utm_campaign=free_remote_cache).
-
-Turborepo can use a technique known as [Remote Caching](https://turborepo.dev/docs/core-concepts/remote-caching) to share cache artifacts across machines, enabling you to share build caches with your team and CI/CD pipelines.
-
-By default, Turborepo will cache locally. To enable Remote Caching you will need an account with Vercel. If you don't have an account you can [create one](https://vercel.com/signup?utm_source=turborepo-examples), then enter the following commands:
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended):
-
-```sh
-cd my-turborepo
-turbo login
-```
-
-Without global `turbo`, use your package manager:
-
-```sh
-cd my-turborepo
-npx turbo login
-npm exec turbo login
-npm exec turbo login
-```
-
-This will authenticate the Turborepo CLI with your [Vercel account](https://vercel.com/docs/concepts/personal-accounts/overview).
-
-Next, you can link your Turborepo to your Remote Cache by running the following command from the root of your Turborepo:
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed:
-
-```sh
-turbo link
-```
-
-Without global `turbo`:
-
-```sh
-npx turbo link
-npm exec turbo link
-npm exec turbo link
-```
-
-## Useful Links
-
-Learn more about the power of Turborepo:
-
-- [Tasks](https://turborepo.dev/docs/crafting-your-repository/running-tasks)
-- [Caching](https://turborepo.dev/docs/crafting-your-repository/caching)
-- [Remote Caching](https://turborepo.dev/docs/core-concepts/remote-caching)
-- [Filtering](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters)
-- [Configuration Options](https://turborepo.dev/docs/reference/configuration)
-- [CLI Usage](https://turborepo.dev/docs/reference/command-line-reference)
