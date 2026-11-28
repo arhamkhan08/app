@@ -12,7 +12,7 @@ export class UpsertCriterionDto {
   @IsString()
   @MinLength(2)
   @MaxLength(120)
-  name: string;
+  name!: string;
 
   @IsOptional()
   @IsString()
@@ -22,7 +22,7 @@ export class UpsertCriterionDto {
   @IsInt()
   @Min(1)
   @Max(5)
-  importance: number;
+  importance!: number;
 
   @IsOptional()
   @IsInt()

@@ -2,20 +2,20 @@ import { IsArray, IsOptional, IsString, MaxLength, MinLength } from 'class-valid
 
 export class UpsertOutcomeDto {
   @IsString()
-  selectedOptionId: string;
+  selectedOptionId!: string;
 
   @IsString()
   @MinLength(2)
   @MaxLength(4000)
-  reason: string;
+  reason!: string;
 
   @IsArray()
   @IsString({ each: true })
-  considerations: string[];
+  considerations!: string[];
 
   @IsArray()
   @IsString({ each: true })
-  remainingConcerns: string[];
+  remainingConcerns!: string[];
 
   @IsOptional()
   @IsString()

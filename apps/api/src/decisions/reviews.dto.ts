@@ -8,14 +8,14 @@ export class UpsertReviewDto {
 
   @IsArray()
   @IsString({ each: true })
-  correctExpectations: string[];
+  correctExpectations!: string[];
 
   @IsString()
   @MinLength(2)
   @MaxLength(4000)
-  whatChanged: string;
+  whatChanged!: string;
 
   @IsArray()
   @IsString({ each: true })
-  lessonsLearned: string[];
+  lessonsLearned!: string[];
 }

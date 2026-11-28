@@ -4,7 +4,7 @@ export class UpsertEvaluationDto {
   @IsInt()
   @Min(1)
   @Max(5)
-  score: number;
+  score!: number;
 
   @IsOptional()
   @IsString()

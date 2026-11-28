@@ -4,12 +4,12 @@ export class UpsertResearchDto {
   @IsString()
   @MinLength(2)
   @MaxLength(80)
-  type: string;
+  type!: string;
 
   @IsString()
   @MinLength(2)
   @MaxLength(200)
-  title: string;
+  title!: string;
 
   @IsOptional()
   @IsString()

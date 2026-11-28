@@ -21,7 +21,7 @@ export class CreateDecisionDto {
   @IsString()
   @MinLength(2)
   @MaxLength(120)
-  title: string;
+  title!: string;
 
   @IsOptional()
   @IsString()
@@ -29,7 +29,7 @@ export class CreateDecisionDto {
   description?: string;
 
   @IsEnum(DecisionCategoryDto)
-  category: DecisionCategoryDto;
+  category!: DecisionCategoryDto;
 
   @IsOptional()
   @IsString()

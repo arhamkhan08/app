@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -40,17 +40,7 @@ export default function App() {
   const [title, setTitle] = useState('');
   const [showCreate, setShowCreate] = useState(false);
 
-  useEffect(() => {
-    AsyncStorage.getItem(TOKEN_KEY)
-      .then(setToken)
-      .finally(() => setReady(true));
-  }, []);
-
-  useEffect(() => {
-    if (token) void loadDecisions(token);
-  }, [token]);
-
-  async function apiRequest(path: string, accessToken: string | null, options: RequestInit = {}) {
+  const apiRequest = useCallback(async (path: string, accessToken: string | null, options: RequestInit = {}) => {
     const headers = new Headers(options.headers);
     headers.set('Content-Type', 'application/json');
     if (accessToken) headers.set('Authorization', `Bearer ${accessToken}`);
@@ -62,19 +52,31 @@ export default function App() {
       );
     }
     return body;
-  }
+  }, []);
 
-  async function loadDecisions(accessToken: string) {
-    setLoading(true);
-    setError('');
-    try {
-      setDecisions(await apiRequest('/decisions', accessToken));
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : 'Could not load decisions.');
-    } finally {
-      setLoading(false);
-    }
-  }
+  const loadDecisions = useCallback(
+    async (accessToken: string) => {
+      setLoading(true);
+      setError('');
+      try {
+        setDecisions(await apiRequest('/decisions', accessToken));
+      } catch (caught) {
+        setError(caught instanceof Error ? caught.message : 'Could not load decisions.');
+      } finally {
+        setLoading(false);
+      }
+    },
+    [apiRequest],
+  );
+
+  useEffect(() => {
+    AsyncStorage.getItem(TOKEN_KEY)
+      .then((storedToken) => {
+        setToken(storedToken);
+        if (storedToken) return loadDecisions(storedToken);
+      })
+      .finally(() => setReady(true));
+  }, [loadDecisions]);
 
   async function authenticate() {
     setLoading(true);
@@ -91,6 +93,7 @@ export default function App() {
       await AsyncStorage.setItem(TOKEN_KEY, result.accessToken);
       setToken(result.accessToken);
       setPassword('');
+      await loadDecisions(result.accessToken);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : 'Authentication failed.');
     } finally {
